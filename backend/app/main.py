@@ -1,8 +1,11 @@
 """FastAPI application entry point."""
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import EmailStr, TypeAdapter
 from sqlalchemy import func, or_
 
@@ -13,6 +16,8 @@ from .middleware import RoleBasedAccessMiddleware
 from .models import User
 from .routers import admin, auth, user
 from .security import hash_password
+
+FRONTEND_DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 
 def _seed_bootstrap_admin() -> None:
@@ -91,3 +96,24 @@ app.include_router(admin.router)
 def health_check() -> dict[str, str]:
     """Simple health probe endpoint."""
     return {"status": "ok"}
+
+
+if FRONTEND_DIST_DIR.is_dir():
+    assets_dir = FRONTEND_DIST_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    dist_root = FRONTEND_DIST_DIR.resolve()
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_frontend_spa(full_path: str) -> FileResponse:
+        """Serve built React SPA static assets and index.html fallback."""
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+
+        if full_path:
+            candidate = (dist_root / full_path).resolve()
+            if candidate.is_relative_to(dist_root) and candidate.is_file():
+                return FileResponse(candidate)
+
+        return FileResponse(dist_root / "index.html")

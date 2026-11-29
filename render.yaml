@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: cloudauth-rbac
+    runtime: python
+    plan: free
+    buildCommand: npm --prefix frontend install && npm --prefix frontend run build && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: BOOTSTRAP_ADMIN_USERNAME
+        value: admin
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@example.com
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        value: AdminPass123!

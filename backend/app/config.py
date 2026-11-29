@@ -1,6 +1,8 @@
 """Application configuration loaded from the project root .env file."""
 
 from pathlib import Path
+import secrets
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -9,8 +11,8 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     """Environment-backed runtime settings."""
 
-    database_url: str = "postgresql+psycopg://arifkhadim@127.0.0.1:5432/cloud_auth_rbac"
-    jwt_secret_key: str
+    database_url: str = f"sqlite:///{ROOT_DIR / 'cloud_auth_rbac.db'}"
+    jwt_secret_key: str = Field(default_factory=lambda: secrets.token_hex(32))
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
